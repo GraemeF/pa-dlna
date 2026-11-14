@@ -471,10 +471,13 @@ class Renderer:
     async def maybe_close(self, sink_input, state):
 
         async def new_track():
-            while True:
-                await asyncio.sleep(0.1)
+            start = now = time.monotonic()
+            while now - start < ISSUE_48_TIMER:
                 if self.last_index > index:
                     return
+                await asyncio.sleep(0.1)
+                now = time.monotonic()
+            raise TimeoutError
 
         # Fix issue #65:
         #   Handle the case where a 'remove' or 'exit' event is directly
@@ -482,7 +485,7 @@ class Renderer:
         #   the next track and not the end of a session.
         index = sink_input.index
         try:
-            await asyncio.wait_for(new_track(), ISSUE_48_TIMER)
+            await new_track()
         except TimeoutError:
             pass
         else:

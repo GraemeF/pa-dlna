@@ -16,7 +16,8 @@ except ImportError:
 # Load the tests in the order they are declared.
 from . import load_ordered_tests as load_tests
 
-from . import requires_resources, LoggingIsolatedAsyncioTestCase
+from . import (requires_resources, LoggingIsolatedAsyncioTestCase,
+               add_delay_to_asyncio_wait_for)
 from ..init import parse_args
 from ..config import UserConfig
 from ..pa_dlna import AVControlPoint, ISSUE_48_TIMER
@@ -388,10 +389,12 @@ class PlayTracks(LoggingIsolatedAsyncioTestCase):
             if cancelled:
                 self.fail('The test has been cancelled')
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_track_aac(self):
         async with UpmpdcliMpd(self, encoder='FFMpegAacEncoder') as upmpdcli:
             await self.play_track(upmpdcli)
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_track_l16(self):
         async with UpmpdcliMpd(self, encoder='L16Encoder') as upmpdcli:
             await self.play_track(upmpdcli)

@@ -13,7 +13,7 @@ from . import load_ordered_tests as load_tests
 from . import (loopback_datagrams, find_in_logs, search_in_logs, UDN, HOST,
                HTTP_PORT, SSDP_NOTIFY, SSDP_PARAMS, SSDP_ALIVE, URL,
                bind_mcast_address, HTTPRequestHandler,
-               LoggingIsolatedAsyncioTestCase)
+               LoggingIsolatedAsyncioTestCase, add_delay_to_asyncio_wait_for)
 from .test_network import snicaddr, snicstats
 from .device_resps import device_description, scpd, soap_response, soap_fault
 from ..util import shorten, log_unhandled_exception
@@ -106,6 +106,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         return await loopback_datagrams(datagrams, setup=setup,
                                         patch_method=patch_method)
 
+    @add_delay_to_asyncio_wait_for()
     async def test_alive(self):
         await self._run_until_patch([SSDP_ALIVE])
 
@@ -115,11 +116,13 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'upnp',
                 re.compile('UPnPRootDevice uuid:fffff.* has been created')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_update(self):
         await self._run_until_patch([SSDP_UPDATE, SSDP_ALIVE])
         self.assertTrue(find_in_logs(self.logging_output, 'upnp',
                 f'Ignore not supported ssdp:update notification from {HOST}'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_bad_nts(self):
         nts_field = 'ssdp:FOO'
         nts = f'NTS: {nts_field}'
@@ -129,6 +132,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'upnp',
                                 re.compile(f"Unknown NTS field '{nts_field}'")))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_byebye(self):
         async def setup(control_point):
             root_device = mock.MagicMock()
@@ -142,6 +146,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'upnp',
                                      f'{device_name} has been deleted'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_faulty_device(self):
         async def setup(control_point):
             control_point._faulty_devices.add(udn)
@@ -159,6 +164,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
 
         control_point._create_root_device.assert_called_once()
 
+    @add_delay_to_asyncio_wait_for()
     async def test_remove_device(self):
         class RootDevice:
             def __init__(self, udn): self.udn = udn
@@ -185,6 +191,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output,
             'upnp', f'Disable the {shorten(udn)} UPnP device permanently'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_bad_max_age(self):
         max_age = 'FOO'
         ssdp_params = { 'url': URL,
@@ -198,6 +205,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'upnp',
             re.compile(f'Invalid CACHE-CONTROL field.*\n.*max-age={max_age}')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_issue_50(self):
         ssdp_params = { 'url': URL,
                         'max_age': '1800',
@@ -211,6 +219,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
         self.assertFalse(search_in_logs(self.logging_output, 'upnp',
             re.compile(f'Invalid CACHE-CONTROL field')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_refresh(self):
         ssdp_params = { 'url': URL,
                         'nts': 'NTS: ssdp:alive',

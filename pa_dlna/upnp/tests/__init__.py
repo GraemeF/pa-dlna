@@ -8,6 +8,7 @@ import io
 import pprint
 import http.server
 import contextlib
+import unittest
 from logging import NOTSET, DEBUG, INFO, WARNING, ERROR, CRITICAL
 from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
@@ -17,6 +18,9 @@ logger = logging.getLogger('tests')
 from .. import TEST_LOGLEVEL
 from ..upnp import UPnPControlPoint
 from ..network import MCAST_ADDR
+
+ASYNCIO_WAIT_FOR_METHOD = asyncio.wait_for
+ASYNCIO_WAIT_FOR_DELAY = os.environ.get('ASYNCIO_WAIT_FOR_DELAY')
 
 RUNNING_ONLY_MATCHING_TESTS = any(arg == '-k' for arg in sys.argv[1:])
 
@@ -148,6 +152,23 @@ async def loopback_datagrams(datagrams, patch_method=None, setup=None):
                     f'{patch_method}() not called') from None
 
     return control_point
+
+@contextlib.asynccontextmanager
+async def add_delay_to_asyncio_wait_for():
+    async def _wait_for(aw, timeout):
+        timeout += int(delay)
+        return await ASYNCIO_WAIT_FOR_METHOD(aw, timeout)
+
+    if ASYNCIO_WAIT_FOR_DELAY is None:
+        yield
+    else:
+        try:
+            delay = int(ASYNCIO_WAIT_FOR_DELAY)
+        except ValueError as e:
+            raise unittest.SkipTest(f'ASYNCIO_WAIT_FOR_DELAY {e}') from None
+
+        with mock.patch('asyncio.wait_for', _wait_for):
+            yield
 
 class HTTPRequestHandler(http.server.BaseHTTPRequestHandler):
 

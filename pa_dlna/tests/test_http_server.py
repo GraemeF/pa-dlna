@@ -13,7 +13,7 @@ from unittest import mock
 from . import load_ordered_tests as load_tests
 
 from . import (requires_resources, find_in_logs, search_in_logs,
-               LoggingIsolatedAsyncioTestCase)
+               LoggingIsolatedAsyncioTestCase, add_delay_to_asyncio_wait_for)
 from .stubs.streams import run_curl, play_track
 from .stubs.parec_proc import BLKSIZE
 from .stubs.pa_dlna import new_renderer, Renderer, ControlPoint
@@ -54,6 +54,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         return await play_track(mime_type, transactions, wait_for_completion,
                                 self.logging_output, skip_wait_unixserver)
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_mp3(self):
         transactions = ['ignore', 16 * BLKSIZE]
         curl_task, renderer = await self.play_track('audio/mp3', transactions)
@@ -71,6 +72,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertEqual(renderer.control_point.parec_cmd,
                          ControlPoint().parec_cmd + ['None'])
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_aiff(self):
         transactions = ['ignore', 16 * BLKSIZE]
         curl_task, renderer = await self.play_track('audio/aiff', transactions)
@@ -83,6 +85,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertEqual(returncode, 0)
         self.assertEqual(length, sum(transactions[1:]))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_aiff_255(self):
         # Test that an FFMpegEncoder encoder exiting with an exit_status of
         # 255 is reported as 'Terminated'.
@@ -101,6 +104,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'encoder',
                                 'encoder stub return_code: 255'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_play_l16(self):
         # Test playing track with no encoder.
         mime_type = 'audio/l16;rate=44100;channels=2'
@@ -115,6 +119,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertEqual(returncode, 0)
         self.assertEqual(length, sum(transactions[1:]))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_close_session(self):
         transactions = ['ignore', 16 * BLKSIZE]
         curl_task, renderer = await self.play_track('audio/mp3', transactions)
@@ -125,6 +130,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertEqual(returncode, 0)
         self.assertEqual(length, sum(transactions[1:]))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_partial_read(self):
         # Check use of IncompleteReadError in Track.write_track().
         data_size = 16 * BLKSIZE + 1
@@ -138,6 +144,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertEqual(returncode, 0)
         self.assertEqual(length, sum(transactions[1:]))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_ConnectionError(self):
         async def no_more_processes():
             while True:
@@ -158,6 +165,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                         re.compile('HTTP socket is closed: ConnectionError')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_Exception(self):
         with mock.patch.object(Track, 'write_track') as wtrack:
             wtrack.side_effect = RuntimeError()
@@ -176,6 +184,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                                        re.compile(r'RuntimeError\(\)')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_disable_with_encoder(self):
         with mock.patch.object(Renderer, 'disable_root_device') as disable:
             curl_task, renderer = await self.play_track('audio/mp3', ['OSError'])
@@ -190,6 +199,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'http',
                                      'Exit status of encoder process: 1'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_disable_with_parec(self):
         with mock.patch.object(Renderer, 'disable_root_device') as disable:
             mime_type = 'audio/l16;rate=44100;channels=2'
@@ -218,6 +228,7 @@ class PlayTrackTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'http',
                         f'{task_name}: Got CancelledError at Track shutdown'))
 
+    @add_delay_to_asyncio_wait_for()
     async def _h11_send_exception(self):
 
         async def next_event(h11_wrapper):
@@ -290,6 +301,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
             self.skipTest('CURLE_COULDNT_CONNECT (7) Failed to connect() to'
                           ' host or proxy')
 
+    @add_delay_to_asyncio_wait_for()
     async def test_not_allowed(self):
         renderer = await start_http_server(allow_from=False)
 
@@ -302,6 +314,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                                     re.compile('Discarded.*not allowed')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_renderer_not_found(self):
         renderer = await start_http_server()
 
@@ -315,6 +328,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                             re.compile('Cannot find a matching renderer')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_http_version(self):
         renderer = await start_http_server()
 
@@ -328,6 +342,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                                     re.compile('Http error: 505')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_is_playing(self):
         renderer = await start_http_server()
         renderer.stream_sessions.is_playing = True
@@ -342,6 +357,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
             re.compile('Cannot start DLNATest.* stream .already running')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_None_nullsink(self):
         renderer = await start_http_server()
         renderer.nullsink = None
@@ -356,6 +372,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(search_in_logs(self.logging_output, 'http',
                             re.compile('DLNATest.* temporarily disabled')))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_HEAD_method(self):
         renderer = await start_http_server()
 
@@ -369,6 +386,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'http',
                                      'HTTP/1.1 HEAD request from 127.0.0.1'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_POST_method(self):
         renderer = await start_http_server()
 
@@ -381,6 +399,7 @@ class HTTPServerTests(LoggingIsolatedAsyncioTestCase):
         self.assertTrue(find_in_logs(self.logging_output, 'http',
                                      f'Http error: {HTTPStatus.BAD_REQUEST}'))
 
+    @add_delay_to_asyncio_wait_for()
     async def test_next_event_exception(self):
         with mock.patch.object(H11Wrapper, 'next_event') as next_event:
             next_event.side_effect = h11.RemoteProtocolError('Forbidden',

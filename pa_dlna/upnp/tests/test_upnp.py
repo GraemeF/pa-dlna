@@ -235,7 +235,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
     async def test_close(self):
         async def is_called(mock):
             while True:
-                await asyncio.sleep(0)
+                await asyncio.sleep(0.1)
                 if mock.called:
                     return True
 
@@ -270,8 +270,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
             # complains with 'Error on transport creation for incoming
             # connection'.
             while root_device.urlbase is None:
-                await asyncio.sleep(0)
-                await asyncio.sleep(0)
+                await asyncio.sleep(0.1)
 
             # The SSDP msearch provides the local_ipaddress.
             control_point._create_root_device(header, UDN, HOST, True, HOST)
@@ -324,8 +323,7 @@ class ControlPoint(LoggingIsolatedAsyncioTestCase):
                 # test_local_ip_address).
                 root_device = control_point._devices[UDN]
                 while root_device.urlbase is None:
-                    await asyncio.sleep(0)
-                    await asyncio.sleep(0)
+                    await asyncio.sleep(0.1)
 
                 self.assertTrue(UDN in control_point._devices)
                 await control_point.msearch_once(None, 0, do_msearch=False)

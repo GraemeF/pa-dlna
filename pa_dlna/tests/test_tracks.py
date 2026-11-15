@@ -25,7 +25,7 @@ from ..pa_dlna import AVControlPoint, ISSUE_48_TIMER
 import logging
 logger = logging.getLogger('track')
 
-RENDERER_TIMEOUT = 5
+RENDERER_TIMEOUT = 15
 DEFAULT_ENCODER = 'L16Encoder'
 
 # Courtesy of https://espressif-docs.readthedocs-hosted.com/projects/esp-adf/
@@ -94,7 +94,7 @@ async def run_control_point(config_home, loglevel):
         # Wait for the connection to LibPulse.
         while (control_point.pulse is None or
                control_point.pulse.pa_dlna_clients_count is None):
-            await asyncio.sleep(0)
+            await asyncio.sleep(0.1)
         if control_point.pulse.pa_dlna_clients_count > 1:
             raise TrackRuntimeError('a pa-dlna instance is already running')
         logger.debug('Connected to libpulse')
@@ -126,7 +126,7 @@ async def run_control_point(config_home, loglevel):
 async def proc_terminate(process):
     async def process_wait():
         try:
-            await asyncio.wait_for(process.wait(), timeout=1.0)
+            await asyncio.wait_for(process.wait(), 5)
             return True
         except TimeoutError:
             pass
@@ -341,7 +341,7 @@ class UpmpdcliMpd:
 
             # Get the pa-dlna Renderer instance of the upmpdcli DLNA device.
             try:
-                self.renderer = await asyncio.wait_for(self.get_renderer(), 5)
+                self.renderer = await asyncio.wait_for(self.get_renderer(), 10)
             except TimeoutError:
                 raise TrackRuntimeError(
                     'Cannot find the upmpdcli Renderer instance') from None

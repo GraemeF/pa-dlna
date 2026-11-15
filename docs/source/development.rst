@@ -152,29 +152,8 @@ Requirements
 """"""""""""
 
 Development:
-    * `curl`_ and `ffmpeg`_ are used by some tests of the test suite. When
-      missing, those tests are skipped. `curl`_ is also needed when releasing a
-      new version to fetch the GitLab test coverage badge.
-    * `ffmpeg`_, the `Upmpdcli`_ DLNA Media Renderer, the `MPD`_ Music Player
-      Daemon and a running Pulseaudio or PipeWire sound server are needed to run
-      the tests of the ``test_tracks`` Python module (otherwise those tests are
-      skipped).
-
-      An audio track sourced by ffmpeg is streamed by pa-dlna to the Upmpdcli
-      DLNA that outputs the stream to MPD, which in turn outputs the stream to a
-      PulseAudio/PipeWire sink created by ``test_tracks``. Monitoring the state
-      of this sink allows checking that the audio track does follow this
-      path. This scenario may be run at the debug log level with the following
-      command::
-
-        $ python -m pa_dlna.tests.test_tracks [EncoderName]
-
-    * `pactl`_ is needed to run the tests that connect to the pulseaudio or
-      pipewire sound server. When missing, those tests are skipped.
-    * `docker`_ may be used to run the test suite in a pulseaudio or pipewire
-      debian container. Follow the instructions written as comments in each of
-      the ``Dockerfile.pulse`` and ``Dockerfile.pipewire`` Docker files.
-    * `coverage`_ is used to get the test suite coverage.
+    * `curl`_ is needed when releasing a new version to fetch the GitLab test
+      coverage badge.
     * `python-packaging`_ is used to set the development version name as conform
       to PEP 440.
     * `flit`_ is used to publish pa-dlna to PyPi and may be used to install
@@ -196,6 +175,30 @@ Development:
         $ python -m pa_dlna.pa_dlna
         $ python -m pa_dlna.upnp_cmd
 
+Test suite:
+    * `curl`_ and `ffmpeg`_ are used by some tests of the test suite. When
+      missing, those tests are skipped.
+    * `ffmpeg`_, the `Upmpdcli`_ DLNA Media Renderer, the `MPD`_ Music Player
+      Daemon and a running Pulseaudio or PipeWire sound server are needed to run
+      the tests of the ``test_tracks`` Python module (otherwise those tests are
+      skipped).
+
+      An audio track sourced by ffmpeg is streamed by pa-dlna to the Upmpdcli
+      DLNA that outputs the stream to MPD, which in turn outputs the stream to a
+      PulseAudio/PipeWire sink created by ``test_tracks``. Monitoring the state
+      of this sink allows checking that the audio track does follow this
+      path. This scenario may be run at the debug log level with the following
+      command::
+
+        $ python -m pa_dlna.tests.test_tracks [EncoderName]
+
+    * `pactl`_ is needed to run the tests that connect to the pulseaudio or
+      pipewire sound server. When missing, those tests are skipped.
+    * `docker`_ may be used to run the test suite in a pipewire debian
+      container. Follow the instructions written as comments in the
+      ``Dockerfile.pipewire`` Docker files.
+    * `coverage`_ is used to get the test suite coverage.
+
 Documentation:
     * `Sphinx`_ [#]_.
     * `Read the Docs theme`_.
@@ -203,6 +206,24 @@ Documentation:
 
       - The latex texlive package group.
       - Imagemagick version 7 or more recent.
+
+Test suite
+""""""""""
+
+The ``ASYNCIO_WAIT_FOR_DELAY`` environment variable may be used to run the test
+suite on a busy machine where tests fail waiting on I/O events. The
+``asyncio.wait_for()`` coroutine of test methods waiting on I/O events is
+patched by a decorator:
+
+ - When ``ASYNCIO_WAIT_FOR_DELAY`` is set with an integer value, the time out
+   parameter in ``wait_for()`` is increased by so many seconds for each
+   decorated test method (including in the pa-dlna code that is run by the
+   method).
+
+ - When set to any value that is not an integer, decorated test methods are
+   skipped.
+
+ - When unset, the test suite is unchanged.
 
 Documentation
 """""""""""""

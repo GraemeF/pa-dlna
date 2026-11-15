@@ -2,6 +2,11 @@ Release Notes
 =============
 
 Version 2.1
+    - Some tests may fail waiting on I/O events when the test suite is run  on a
+      busy machine. In that case the ``ASYNCIO_WAIT_FOR_DELAY`` environment
+      variable may be used to increase the time out parameter of
+      ``asyncio.wait_for()`` in tests that use this coroutine to wait for
+      I/O events (issue #70).
     - Close the HTTP connection to the DLNA device after sending the HTTP error
       response to a bad HTTP request.
     - Fix the error incorrectly logged by H11Wrapper.send() after the track has
